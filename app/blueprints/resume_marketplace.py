@@ -25,6 +25,22 @@ ALLOWED_VIDEO_EXTENSIONS = {'mp4', 'mov', 'avi', 'webm'}
 MAX_RESUME_SIZE = 5 * 1024 * 1024  # 5MB
 MAX_VIDEO_SIZE = 100 * 1024 * 1024  # 100MB
 
+# Payment-affecting endpoints. The purchase and booking routes mark payments
+# "completed" with demo ids and the webhook does not verify Stripe signatures,
+# so they stay off unless RESUME_PAYMENTS_ENABLED=1 is set explicitly.
+PAYMENT_ENDPOINTS = {
+    'resume_marketplace.purchase_resume_access',
+    'resume_marketplace.purchase_video_access',
+    'resume_marketplace.book_interview',
+    'resume_marketplace.stripe_webhook',
+    'resume_marketplace.create_payment_intent',
+}
+
+@resume_bp.before_request
+def block_unverified_payment_routes():
+    if request.endpoint in PAYMENT_ENDPOINTS and os.environ.get('RESUME_PAYMENTS_ENABLED') != '1':
+        return jsonify({'error': 'Payments are temporarily unavailable'}), 503
+
 def allowed_file(filename, allowed_extensions):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in allowed_extensions
 
