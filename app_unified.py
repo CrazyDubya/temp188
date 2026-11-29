@@ -29,9 +29,7 @@ app.config['UPLOAD_FOLDER'] = '/var/temp188.com/static/uploads'
 app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16MB max file size
 app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=30)  # 30-day session persistence
 
-# Set OpenRouter API key for Wikipedia analysis
-if not os.environ.get('OPENROUTER_API_KEY'):
-    os.environ['OPENROUTER_API_KEY'] = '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'
+# OPENROUTER_API_KEY must be set in the environment (/var/temp188.com/.env). No hardcoded fallback.
 
 # Ensure upload directories exist
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
