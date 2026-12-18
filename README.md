@@ -23,5 +23,5 @@ The server-side platform behind temp188.com and EnterTheConvo — a Flask applic
 Notes:
 
 - `resume_marketplace.py` moved from the root to `app/blueprints/resume_marketplace.py` so that `app/app_unified.py`'s `from blueprints.resume_marketplace import resume_bp` import resolves.
-- The blueprint modules `eternalvoice`, `video_chat`, `billing` and `turing_chat` are imported by `app/app_unified.py` but were present in neither source tree; they were not fabricated and remain missing.
+- The blueprint modules `eternalvoice`, `video_chat`, `billing` and `turing_chat` are imported by `app/app_unified.py` but were present in neither source tree; they were not fabricated and remain missing. `resume_marketplace` also needs `resume_models`, `secure_storage` and `email_service`, which are missing too. `app/blueprint_loader.py` now registers these five only when their modules are present and logs the ones it skips, so the app starts from this checkout. `GET /healthz` lists the skipped blueprints.
 - The `webtemp188` repository referenced in an earlier version of this section does not exist (404); that dangling reference has been removed.
