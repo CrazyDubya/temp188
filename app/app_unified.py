@@ -19,18 +19,25 @@ from dotenv import load_dotenv
 # Load environment variables from .env file
 load_dotenv('/var/temp188.com/.env')
 
-# Import blueprints
+# Core blueprints (all present in this repo)
 from blueprints.auth import auth_bp
 from blueprints.wordcloud import wordcloud_bp
 from blueprints.dashboard import dashboard_bp
-from blueprints.eternalvoice import eternalvoice_bp
 from blueprints.wikipedia import wikipedia_bp
-from blueprints.resume_marketplace import resume_bp
-from blueprints.video_chat import video_chat_bp
-from blueprints.billing import billing_bp
 from blueprints.sthompson_resume import sthompson_resume_bp
-from blueprints.turing_chat import turing_bp
 from blueprints.whisper import whisper_bp
+
+# Blueprints whose modules (or their local dependencies) may be absent from a
+# checkout; see blueprint_loader.py. Missing ones are logged and skipped.
+from blueprint_loader import BlueprintSpec, load_optional
+
+OPTIONAL_BLUEPRINTS = [
+    BlueprintSpec('eternalvoice', 'eternalvoice_bp', '/eternalvoice'),
+    BlueprintSpec('resume_marketplace', 'resume_bp', '/resume'),
+    BlueprintSpec('video_chat', 'video_chat_bp', '/video'),
+    BlueprintSpec('billing', 'billing_bp', '/billing'),
+    BlueprintSpec('turing_chat', 'turing_bp'),
+]
 
 app = Flask(__name__)
 
@@ -83,22 +90,27 @@ socketio = SocketIO(
 app.register_blueprint(auth_bp, url_prefix='/auth')
 app.register_blueprint(wordcloud_bp, url_prefix='/wordcloud')
 app.register_blueprint(dashboard_bp, url_prefix='/dashboard')
-app.register_blueprint(eternalvoice_bp, url_prefix='/eternalvoice')
 app.register_blueprint(wikipedia_bp, url_prefix='/wikipedia')
-app.register_blueprint(resume_bp, url_prefix='/resume')
-app.register_blueprint(video_chat_bp, url_prefix='/video')
-app.register_blueprint(billing_bp, url_prefix='/billing')
 app.register_blueprint(sthompson_resume_bp)
-app.register_blueprint(turing_bp)
 app.register_blueprint(whisper_bp, url_prefix='/whisper')
+optional_blueprints = load_optional(app, OPTIONAL_BLUEPRINTS)
 
 # Initialize rate limiter for whisper blueprint
 from blueprints.whisper import limiter as whisper_limiter
 whisper_limiter.init_app(app)
 
-# Initialize SocketIO events
-from blueprints.turing_chat import init_socketio
-init_socketio(socketio)
+# Initialize SocketIO events (only when the Turing chat blueprint is present)
+if 'turing_chat' in optional_blueprints.modules:
+    optional_blueprints.modules['turing_chat'].init_socketio(socketio)
+
+
+@app.route('/healthz')
+def healthz():
+    """Liveness check for load balancers and monitors; lists skipped blueprints."""
+    return {
+        'status': 'ok',
+        'blueprints_skipped': sorted(optional_blueprints.skipped),
+    }
 
 @app.route('/')
 def index():

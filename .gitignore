@@ -1,0 +1,9 @@
+# Local databases and runtime files (sessions, analytics, monitoring)
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+__pycache__/
+*.pyc
+.env
+.venv/
