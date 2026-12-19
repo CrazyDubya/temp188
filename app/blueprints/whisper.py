@@ -8,7 +8,6 @@ from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from gtts import gTTS
 import edge_tts
-from faster_whisper import WhisperModel
 from deep_translator import GoogleTranslator
 import asyncio
 import os
@@ -54,6 +53,9 @@ def get_whisper_model():
     """Lazy load Whisper model with faster-whisper (CPU optimized)"""
     global _whisper_model
     if _whisper_model is None:
+        # Imported here: faster-whisper pulls in ctranslate2, PyAV and tokenizers,
+        # which every web worker would otherwise load at start-up.
+        from faster_whisper import WhisperModel
         # faster-whisper with int8 quantization for 4x speedup on CPU
         _whisper_model = WhisperModel(
             "tiny",
